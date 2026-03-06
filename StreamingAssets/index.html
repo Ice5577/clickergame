@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grove — Nature Clicker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400&display=swap');
+
+:root {
+  --bg:    #f4f0e8;
+  --panel: #faf8f3;
+  --line:  #e0d8c8;
+  --moss:  #4a7c59;
+  --leaf:  #6a9e72;
+  --soil:  #8b6b45;
+  --gold:  #c49a3c;
+  --text:  #2e2a22;
+  --soft:  #8a816e;
+  --bloom: #d4724a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-weight: 300;
+  height: 100vh; width: 100vw;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════
+   SCREENS
+══════════════════════════════ */
+.screen {
+  position: absolute; inset: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity .5s ease;
+}
+.screen.active { opacity: 1; pointer-events: all; }
+
+/* ══════════════════════════════
+   MAIN MENU
+══════════════════════════════ */
+#screen-menu {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(106,158,114,.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 75% 80%, rgba(196,154,60,.12) 0%, transparent 50%),
+    var(--bg);
+}
+
+#menu-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+
+.menu-content {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0;
+}
+
+.menu-title {
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: 4.5rem;
+  color: var(--moss);
+  line-height: 1;
+  text-shadow: 0 2px 20px rgba(74,124,89,.2);
+  margin-bottom: 6px;
+}
+.menu-sub {
+  font-size: .8rem;
+  color: var(--soft);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 52px;
+}
+
+.menu-flower-wrap {
+  margin-bottom: 48px;
+  position: relative;
+}
+#menu-flower-canvas { display: block; }
+
+.menu-btns {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 12px;
+  width: 220px;
+}
+.menu-btn {
+  width: 100%;
+  padding: 13px 0;
+  border: 1.5px solid var(--line);
+  background: rgba(250,248,243,.85);
+  color: var(--text);
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: 1rem;
+  letter-spacing: .5px;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: all .22s;
+  backdrop-filter: blur(4px);
+}
+.menu-btn:hover {
+  border-color: var(--moss);
+  color: var(--moss);
+  background: rgba(74,124,89,.08);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(74,124,89,.15);
+}
+.menu-btn.primary {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #fff;
+}
+.menu-btn.primary:hover {
+  background: #3d6849;
+  border-color: #3d6849;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(74,124,89,.35);
+}
+.menu-btn.exit-btn { color: var(--soft); font-size: .9rem; }
+
+/* version */
+.menu-ver {
+  position: absolute; bottom: 18px;
+  font-size: .58rem; color: var(--soft);
+  letter-spacing: 2px; text-transform: uppercase;
+}
+
+/* ══════════════════════════════
+   SETTINGS SCREEN
+══════════════════════════════ */
+#screen-settings {
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at 60% 30%, rgba(106,158,114,.12) 0%, transparent 55%),
+    var(--bg);
+}
+.settings-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 36px 40px;
+  width: 420px;
+  box-shadow: 0 20px 60px rgba(46,42,34,.1);
+}
+.settings-card h2 {
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: 1.5rem;
+  color: var(--moss);
+  margin-bottom: 28px;
+}
+.set-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.set-row:last-of-type { border-bottom: none; }
+.set-lbl { font-size: .78rem; color: var(--text); }
+.set-sub { font-size: .62rem; color: var(--soft); margin-top: 2px; }
+.tog { position: relative; width: 38px; height: 20px; background: var(--line); border-radius: 10px; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+.tog.on { background: var(--leaf); }
+.tog::after { content:''; position:absolute; width:14px; height:14px; background:#fff; border-radius:50%; top:3px; left:3px; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+.tog.on::after { transform:translateX(18px); }
+.sl-wrap { display: flex; align-items: center; gap: 8px; }
+input[type=range] { -webkit-appearance:none; width:100px; height:3px; background:var(--line); border-radius:2px; outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; background:var(--moss); border-radius:50%; cursor:pointer; }
+.sl-val { font-size:.65rem; color:var(--moss); width:22px; }
+.settings-back {
+  width: 100%; margin-top: 24px;
+  padding: 11px; border: 1.5px solid var(--line);
+  background: transparent; color: var(--text);
+  font-family: 'Lora', serif; font-style: italic; font-size: .9rem;
+  border-radius: 24px; cursor: pointer; transition: all .2s;
+}
+.settings-back:hover { border-color: var(--moss); color: var(--moss); }
+
+/* ══════════════════════════════
+   GAME SCREEN
+══════════════════════════════ */
+#screen-game {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+/* TOP BAR */
+#top {
+  padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+#logo-game {
+  font-family: 'Lora', serif;
+  font-style: italic; font-size: 1.1rem;
+  color: var(--moss); cursor: pointer;
+}
+#logo-game:hover { opacity: .7; }
+.top-stats { display: flex; gap: 28px; }
+.ts { text-align: center; }
+.ts-v { font-family: 'Lora', serif; font-size: 1rem; color: var(--moss); line-height: 1; }
+.ts-l { font-size: .55rem; color: var(--soft); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+.top-btns { display: flex; gap: 8px; }
+.tbtn { padding: 5px 14px; border: 1px solid var(--line); background: transparent; color: var(--soft); font-family: 'Inter', sans-serif; font-size: .7rem; border-radius: 20px; cursor: pointer; transition: all .2s; }
+.tbtn:hover { border-color: var(--moss); color: var(--moss); }
+.pause-btn { border-color: var(--leaf); color: var(--moss); }
+.pause-btn:hover { background: var(--moss); color: #fff; border-color: var(--moss); }
+.pause-btn.paused { background: var(--moss); color: #fff; border-color: var(--moss); }
+
+/* PAUSE OVERLAY */
+#pause-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(46,42,34,.55);
+  backdrop-filter: blur(10px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease;
+}
+#pause-overlay.open { opacity: 1; pointer-events: all; }
+
+.pause-card {
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 24px;
+  padding: 40px 44px;
+  width: 340px;
+  box-shadow: 0 24px 64px rgba(46,42,34,.18);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0;
+  transform: scale(.94);
+  transition: transform .3s ease;
+}
+#pause-overlay.open .pause-card { transform: scale(1); }
+
+.pause-icon {
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+  color: var(--moss);
+  font-family: 'Lora', serif;
+  animation: leafspin 8s linear infinite;
+  opacity: .55;
+}
+@keyframes leafspin {
+  0%   { transform: rotate(-8deg); }
+  50%  { transform: rotate(8deg);  }
+  100% { transform: rotate(-8deg); }
+}
+
+.pause-title {
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: 1.6rem;
+  color: var(--moss);
+  margin-bottom: 4px;
+}
+.pause-sub {
+  font-size: .68rem;
+  color: var(--soft);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 32px;
+}
+
+.pause-divider {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+
+.pause-btns {
+  display: flex; flex-direction: column;
+  width: 100%; gap: 10px;
+}
+
+.pbtn {
+  width: 100%;
+  padding: 13px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: .95rem;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all .2s;
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px;
+}
+.pbtn:hover {
+  border-color: var(--moss);
+  color: var(--moss);
+  background: rgba(74,124,89,.06);
+  transform: translateY(-1px);
+}
+.pbtn.primary {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #fff;
+}
+.pbtn.primary:hover {
+  background: #3d6849;
+  box-shadow: 0 6px 18px rgba(74,124,89,.3);
+}
+.pbtn.danger {
+  color: #b85a45;
+  border-color: #e8cdc8;
+  font-size: .88rem;
+  padding: 10px;
+}
+.pbtn.danger:hover {
+  border-color: #b85a45;
+  background: rgba(184,90,69,.06);
+}
+
+/* pause settings mini panel (inline) */
+.pause-settings {
+  width: 100%;
+  background: rgba(224,216,200,.25);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px 0;
+  margin-top: 4px;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height .35s ease, padding .35s ease;
+}
+.pause-settings.open {
+  max-height: 260px;
+  padding: 10px 0;
+}
+.pset-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 16px;
+  font-size: .72rem;
+  color: var(--text);
+}
+.pset-lbl { font-size: .7rem; }
+.pset-sub { font-size: .58rem; color: var(--soft); margin-top: 1px; }
+
+/* MAIN LAYOUT */
+#game-main {
+  display: grid;
+  grid-template-columns: 215px 1fr 215px;
+  overflow: hidden; min-height: 0;
+}
+
+/* SIDE PANELS */
+.side { padding: 18px 14px; overflow-y: auto; }
+.side::-webkit-scrollbar { width: 0; }
+.side.left  { border-right: 1px solid var(--line); }
+.side.right { border-left:  1px solid var(--line); }
+.side-title { font-family: 'Lora', serif; font-style: italic; font-size: .78rem; color: var(--soft); margin-bottom: 12px; }
+
+/* UPGRADE CARDS */
+.ucard {
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  margin-bottom: 7px; cursor: pointer; transition: all .18s;
+  background: var(--panel);
+}
+.ucard:hover:not(.locked) { border-color: var(--leaf); box-shadow: 0 2px 10px rgba(74,124,89,.1); }
+.ucard.can { border-color: rgba(106,158,114,.5); background: rgba(106,158,114,.05); }
+.ucard.locked { opacity: .35; cursor: default; }
+.u-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.u-ic  { font-size: 1rem; }
+.u-nm  { font-family: 'Lora', serif; font-size: .73rem; color: var(--text); flex: 1; }
+.u-lv  { font-size: .58rem; color: var(--soft); }
+.u-cost { font-size: .63rem; color: var(--gold); }
+.u-lock { font-size: .6rem; color: var(--soft); font-style: italic; margin-top: 2px; }
+
+/* CENTER */
+#center {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at 50% 80%, rgba(74,124,89,.13) 0%, transparent 55%),
+    radial-gradient(ellipse at 30% 15%, rgba(196,154,60,.08) 0%, transparent 45%),
+    var(--bg);
+  overflow: hidden;
+}
+#gc { display: block; cursor: pointer; }
+
+/* GROWTH LEVEL badge */
+#growth-badge {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+#growth-label {
+  font-family: 'Lora', serif; font-style: italic;
+  font-size: .7rem; color: var(--soft); letter-spacing: 1px;
+}
+#growth-bar-wrap {
+  width: 120px; height: 5px; background: var(--line);
+  border-radius: 3px; margin-top: 4px; overflow: hidden;
+}
+#growth-bar { height: 100%; background: linear-gradient(90deg, var(--leaf), var(--moss)); border-radius: 3px; transition: width .4s ease; width: 0%; }
+
+#seed-display {
+  position: absolute; bottom: 28px; left: 50%;
+  transform: translateX(-50%); text-align: center; pointer-events: none;
+}
+#seed-big { font-family: 'Lora', serif; font-size: 2.1rem; color: var(--moss); line-height: 1; }
+#seed-sub { font-size: .62rem; color: var(--soft); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+
+#bloom-streak {
+  position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+  font-family: 'Lora', serif; font-style: italic;
+  font-size: .78rem; color: var(--bloom);
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+#bloom-streak.show { opacity: 1; }
+
+#season-btn {
+  position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
+  padding: 7px 22px; border: 1px solid var(--soil);
+  background: transparent; color: var(--soil);
+  font-family: 'Lora', serif; font-style: italic; font-size: .76rem;
+  border-radius: 24px; cursor: pointer; display: none; transition: all .2s;
+}
+#season-btn:hover { background: var(--soil); color: #fff; }
+
+/* click floats */
+.cfloat {
+  position: absolute; pointer-events: none;
+  font-family: 'Lora', serif; font-style: italic;
+  font-size: .8rem; color: var(--moss);
+  animation: floatup .8s ease-out forwards; z-index: 10;
+}
+.cfloat.crit { color: var(--bloom); font-size: 1rem; }
+@keyframes floatup { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-50px)} }
+.petal {
+  position: absolute; pointer-events: none;
+  width: 6px; height: 9px; border-radius: 50% 50% 50% 0;
+  background: rgba(212,114,74,.5);
+  animation: floatup .7s ease-out forwards; z-index: 10;
+}
+
+/* RIGHT stats */
+.stat-block { margin-bottom: 18px; }
+.stat-item {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 6px 0; border-bottom: 1px solid var(--line);
+}
+.stat-item:last-child { border-bottom: none; }
+.si-l { font-size: .65rem; color: var(--soft); }
+.si-v { font-family: 'Lora', serif; font-size: .78rem; color: var(--moss); }
+
+.mile-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 0; border-bottom: 1px solid var(--line);
+  opacity: .25; transition: opacity .4s;
+}
+.mile-item.done { opacity: 1; }
+.mile-item:last-child { border-bottom: none; }
+.mi-ic { font-size: .9rem; }
+.mi-nm { font-family: 'Lora', serif; font-size: .65rem; color: var(--text); }
+.mi-ds { font-size: .56rem; color: var(--soft); margin-top: 1px; }
+.mi-ok { margin-left: auto; font-size: .56rem; color: var(--leaf); opacity: 0; transition: opacity .3s; }
+.mile-item.done .mi-ok { opacity: 1; }
+
+/* BOTTOM BAR */
+#bottom {
+  padding: 7px 24px; border-top: 1px solid var(--line);
+  background: var(--panel); display: flex; align-items: center; gap: 22px;
+  font-size: .6rem; color: var(--soft); flex-shrink: 0;
+}
+#bottom span { color: var(--text2, #5a4f40); }
+#save-note { margin-left: auto; }
+
+/* ══════════════════════════════
+   MODALS (in-game)
+══════════════════════════════ */
+.ov { position:fixed;inset:0;background:rgba(46,42,34,.4);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s; }
+.ov.open { opacity:1;pointer-events:all; }
+.modal { background:var(--panel);border:1px solid var(--line);border-radius:16px;width:380px;max-height:75vh;overflow-y:auto;box-shadow:0 20px 60px rgba(46,42,34,.15);padding:28px; }
+.modal h2 { font-family:'Lora',serif;font-style:italic;font-size:1rem;color:var(--moss);margin-bottom:18px; }
+.modal-close { float:right;background:none;border:none;color:var(--soft);font-size:1.1rem;cursor:pointer;margin-top:-4px; }
+.s-row { display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:.74rem; }
+.s-row:last-child { border-bottom:none; }
+.s-l { color:var(--soft); }
+.s-v { color:var(--moss);font-family:'Lora',serif; }
+.mbtn { width:100%;padding:10px;border:1px solid var(--line);background:transparent;color:var(--text);font-family:'Inter',sans-serif;font-size:.72rem;border-radius:10px;cursor:pointer;transition:all .18s;margin-top:7px; }
+.mbtn:hover { border-color:var(--moss);color:var(--moss); }
+.mbtn.red { color:#b85a45;border-color:#e8cdc8; }
+.mbtn.red:hover { border-color:#b85a45;background:rgba(184,90,69,.05); }
+
+/* TOASTS */
+#toasts { position:fixed;bottom:38px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none; }
+.toast { padding:7px 18px;background:var(--panel);border:1px solid var(--line);border-radius:20px;font-size:.67rem;color:var(--text);box-shadow:0 4px 16px rgba(46,42,34,.1);white-space:nowrap;animation:tin .2s ease,tout .3s ease 2s forwards; }
+@keyframes tin  { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+@keyframes tout { to  {opacity:0;transform:translateY(-5px)} }
+
+#sav-flash { position:fixed;top:52px;right:18px;font-size:.58rem;color:var(--leaf);opacity:0;transition:opacity .4s;z-index:100; }
+#sav-flash.show { opacity:1; }
+
+/* music note pulse */
+#music-note {
+  position: fixed; bottom: 14px; right: 18px;
+  font-size: 1rem; opacity: .4; z-index: 50;
+  animation: notepulse 2.4s ease-in-out infinite;
+  cursor: pointer; transition: opacity .2s;
+}
+#music-note:hover { opacity: .9; }
+@keyframes notepulse {
+  0%,100% { transform: scale(1) rotate(-5deg); }
+  50%      { transform: scale(1.15) rotate(5deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ MAIN MENU ══════════════════ -->
+<div class="screen active" id="screen-menu">
+  <canvas id="menu-canvas"></canvas>
+  <div class="menu-content">
+    <div class="menu-title">Grove</div>
+    <div class="menu-sub">a nature clicker</div>
+
+    <div class="menu-flower-wrap">
+      <canvas id="menu-flower-canvas" width="220" height="220"></canvas>
+    </div>
+
+    <div class="menu-btns">
+      <button class="menu-btn primary" onclick="startGame()">▸ Play</button>
+      <button class="menu-btn" onclick="showSettings()">◈ Settings</button>
+      <button class="menu-btn exit-btn" onclick="exitGame()">× Exit</button>
+    </div>
+  </div>
+  <div class="menu-ver">Grove v1.0</div>
+</div>
+
+<!-- ══════════════════ SETTINGS SCREEN ══════════════════ -->
+<div class="screen" id="screen-settings">
+  <div class="settings-card">
+    <h2>◈ Settings</h2>
+    <div class="set-row">
+      <div><div class="set-lbl">Background Music</div><div class="set-sub">Gentle forest ambience</div></div>
+      <div class="tog on" id="t-music" onclick="tset('music','t-music',toggleMusic)"></div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-lbl">Music Volume</div></div>
+      <div class="sl-wrap"><input type="range" min="0" max="100" value="40" id="sl-vol" oninput="setVolume(this.value)"><span class="sl-val" id="sv-vol">40</span></div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-lbl">Petal Effects</div><div class="set-sub">Floating petals on click</div></div>
+      <div class="tog on" id="t-par" onclick="tset('particles','t-par')"></div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-lbl">Sway</div><div class="set-sub">Gentle breeze animation</div></div>
+      <div class="tog on" id="t-shk" onclick="tset('shake','t-shk')"></div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-lbl">Sun Glow</div></div>
+      <div class="tog on" id="t-glw" onclick="tset('glow','t-glw')"></div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-lbl">Auto-save</div></div>
+      <div class="tog on" id="t-asv" onclick="tset('autosave','t-asv')"></div>
+    </div>
+    <button class="settings-back" onclick="backToMenu()">← Back</button>
+  </div>
+</div>
+
+<!-- ══════════════════ GAME SCREEN ══════════════════ -->
+<div class="screen" id="screen-game">
+  <div id="top">
+    <div id="logo-game" onclick="backToMenu()">Grove</div>
+    <div class="top-stats">
+      <div class="ts"><div class="ts-v" id="h-cps">0/s</div><div class="ts-l">per second</div></div>
+      <div class="ts"><div class="ts-v" id="h-tot">0</div><div class="ts-l">all time</div></div>
+      <div class="ts"><div class="ts-v" id="h-pre" style="color:var(--soil)">×1</div><div class="ts-l">blessing</div></div>
+    </div>
+    <div class="top-btns">
+      <button class="tbtn" onclick="openStats()">journal</button>
+      <button class="tbtn" onclick="manualSave()">save</button>
+      <button class="tbtn pause-btn" id="pause-btn" onclick="togglePause()">⏸ pause</button>
+    </div>
+  </div>
+
+  <div id="game-main">
+    <div class="side left">
+      <div class="side-title">cultivations</div>
+      <div id="upg-list"></div>
+    </div>
+
+    <div id="center">
+      <canvas id="gc"></canvas>
+
+      <div id="growth-badge">
+        <div id="growth-label">seedling · level 1</div>
+        <div id="growth-bar-wrap"><div id="growth-bar"></div></div>
+      </div>
+
+      <div id="bloom-streak">· bloom ×<span id="cc">1</span></div>
+
+      <div id="seed-display">
+        <div id="seed-big">0</div>
+        <div id="seed-sub">seeds</div>
+      </div>
+      <button id="season-btn" onclick="openPrestige()">begin new season</button>
+    </div>
+
+    <div class="side right">
+      <div class="side-title">field notes</div>
+      <div class="stat-block">
+        <div class="stat-item"><span class="si-l">harvest power</span><span class="si-v" id="s-cp">1</span></div>
+        <div class="stat-item"><span class="si-l">growth / sec</span><span class="si-v" id="s-cps">0</span></div>
+        <div class="stat-item"><span class="si-l">abundance</span><span class="si-v" id="s-mx">×1</span></div>
+        <div class="stat-item"><span class="si-l">touches</span><span class="si-v" id="s-tc">0</span></div>
+        <div class="stat-item"><span class="si-l">growth stage</span><span class="si-v" id="s-stage">seedling</span></div>
+      </div>
+      <div class="side-title">discoveries</div>
+      <div id="mile-list"></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <span>session <span id="b-time">0:00</span></span>
+    <span>best <span id="b-best">0</span>/s</span>
+    <div id="save-note">autosave on</div>
+  </div>
+</div>
+
+<!-- IN-GAME MODALS -->
+<div class="ov" id="m-stats">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('m-stats')">✕</button>
+    <h2>Garden Journal</h2>
+    <div id="stats-rows"></div>
+    <button class="mbtn red" onclick="doReset()">reset garden</button>
+  </div>
+</div>
+<div class="ov" id="m-pre">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('m-pre')">✕</button>
+    <h2>New Season</h2>
+    <p style="font-size:.74rem;color:var(--soft);line-height:1.85;margin-bottom:14px">Let the garden rest and bloom anew.<br>Seeds and cultivations reset — your seasonal blessing remains.</p>
+    <p id="pre-bonus" style="font-family:'Lora',serif;font-style:italic;color:var(--soil);font-size:.95rem;margin-bottom:14px;text-align:center"></p>
+    <button class="mbtn" style="border-color:var(--soil);color:var(--soil)" onclick="doPrestige()">begin new season</button>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div id="pause-overlay">
+  <div class="pause-card">
+    <div class="pause-icon">◈</div>
+    <div class="pause-title">Paused</div>
+    <div class="pause-sub">the grove is resting</div>
+    <hr class="pause-divider">
+    <div class="pause-btns">
+
+      <!-- Resume -->
+      <button class="pbtn primary" onclick="togglePause()">
+        ▶ Resume
+      </button>
+
+      <!-- Settings toggle -->
+      <button class="pbtn" id="pbtn-settings" onclick="togglePauseSettings()">
+        ◈ Settings
+      </button>
+
+      <!-- Inline settings panel -->
+      <div class="pause-settings" id="pause-settings-panel">
+        <div class="pset-row">
+          <div><div class="pset-lbl">Music</div></div>
+          <div class="tog on" id="pt-music" onclick="tset('music','pt-music',toggleMusic);syncToggles()"></div>
+        </div>
+        <div class="pset-row">
+          <div><div class="pset-lbl">Volume</div></div>
+          <div class="sl-wrap">
+            <input type="range" min="0" max="100" value="40" id="psl-vol" oninput="setVolume(this.value);document.getElementById('sv-vol').value=this.value">
+            <span class="sl-val" id="psv-vol">40</span>
+          </div>
+        </div>
+        <div class="pset-row">
+          <div><div class="pset-lbl">Petals</div><div class="pset-sub">Click effects</div></div>
+          <div class="tog on" id="pt-par" onclick="tset('particles','pt-par');syncToggles()"></div>
+        </div>
+        <div class="pset-row">
+          <div><div class="pset-lbl">Sun Glow</div></div>
+          <div class="tog on" id="pt-glw" onclick="tset('glow','pt-glw');syncToggles()"></div>
+        </div>
+        <div class="pset-row">
+          <div><div class="pset-lbl">Auto-save</div></div>
+          <div class="tog on" id="pt-asv" onclick="tset('autosave','pt-asv');syncToggles()"></div>
+        </div>
+      </div>
+
+      <!-- Main menu -->
+      <button class="pbtn" onclick="pauseBackToMenu()">
+        ← Main Menu
+      </button>
+
+      <!-- Exit -->
+      <button class="pbtn danger" onclick="pauseExit()">
+        × Exit
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<div id="sav-flash">saved ✓</div>
+<div id="toasts"></div>
+<div id="music-note" onclick="toggleMusicBtn()" title="toggle music">♪</div>
+
+<script>
+// ═══════════════════════════════════════════
+// AUDIO ENGINE (Web Audio API — no files needed)
+// ═══════════════════════════════════════════
+let audioCtx = null, musicNodes = [], musicPlaying = false, masterGain = null;
+
+function initAudio() {
+  if (audioCtx && masterGain) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = (G.cfg.volume || 40) / 100 * 0.6;
+    masterGain.connect(audioCtx.destination);
+  } catch(e) { console.warn('Audio init failed:', e); }
+}
+
+// Procedural ambient music — layered nature-tuned oscillators
+function startMusic() {
+  if (!audioCtx) initAudio();
+  if (musicPlaying) return;
+  musicPlaying = true;
+
+  // Nature-tuned pentatonic scale (C maj pentatonic + overtones)
+  const baseFreqs = [130.81, 164.81, 196.00, 246.94, 261.63, 329.63, 392.00, 523.25];
+
+  // Slow drone pad
+  function makePad(freq, vol, detune) {
+    const osc  = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 800; filt.Q.value = 0.5;
+    osc.type  = 'sine'; osc.frequency.value = freq;
+    osc2.type = 'triangle'; osc2.frequency.value = freq * (1 + detune);
+    osc2.detune.value = detune * 100;
+    gain.gain.value = vol;
+    osc.connect(filt); osc2.connect(filt);
+    filt.connect(gain); gain.connect(masterGain);
+    osc.start(); osc2.start();
+    return [osc, osc2, gain];
+  }
+
+  // Gentle pluck melody using scheduled notes
+  function makePluck(freq, time, dur, vol) {
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = freq * 2; filt.Q.value = 2;
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(vol, time + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(filt); filt.connect(gain); gain.connect(masterGain);
+    osc.start(time); osc.stop(time + dur + 0.1);
+  }
+
+  // Wind noise layer
+  function makeWind() {
+    const bufSize = audioCtx.sampleRate * 2;
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+    const src  = audioCtx.createBufferSource();
+    const filt = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    filt.type = 'bandpass'; filt.frequency.value = 400; filt.Q.value = 0.3;
+    gain.gain.value = 0.018;
+    src.buffer = buf; src.loop = true;
+    src.connect(filt); filt.connect(gain); gain.connect(masterGain);
+    src.start();
+    return [src, gain];
+  }
+
+  // Bird chirp
+  function makeBird(time) {
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    const f = 1200 + Math.random() * 800;
+    osc.frequency.setValueAtTime(f, time);
+    osc.frequency.linearRampToValueAtTime(f * 1.3, time + 0.08);
+    osc.frequency.linearRampToValueAtTime(f * 0.95, time + 0.18);
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(0.06, time + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+    osc.connect(gain); gain.connect(masterGain);
+    osc.start(time); osc.stop(time + 0.25);
+  }
+
+  // Start pads
+  const pads = [
+    ...makePad(65.41, 0.04, 0.002),
+    ...makePad(130.81, 0.035, 0.003),
+    ...makePad(196.00, 0.025, 0.001),
+    ...makePad(246.94, 0.018, 0.004),
+  ];
+
+  // Wind
+  const wind = makeWind();
+
+  // Schedule pluck melody loop
+  const melodyPattern = [0,2,4,6, 4,2,4,5, 0,3,4,6, 2,4,6,7];
+  function scheduleMelody(startTime, loop) {
+    let t = startTime;
+    const step = 0.55;
+    melodyPattern.forEach((idx, i) => {
+      const freq = baseFreqs[idx % baseFreqs.length];
+      const vol  = 0.045 + (i % 4 === 0 ? 0.02 : 0);
+      makePluck(freq, t, 1.8, vol);
+      t += step + Math.random() * 0.08;
+    });
+    // Bird chirps at musical moments
+    makeBird(startTime + 1.1);
+    makeBird(startTime + 4.8);
+    if (loop < 999 && musicPlaying) {
+      if (audioCtx) musicNodes._melodyTimer = setTimeout(()=>{ if(audioCtx) scheduleMelody(audioCtx.currentTime + 0.05, loop+1); }, (t - startTime) * 1000 - 100);
+    }
+  }
+
+  if (audioCtx) scheduleMelody(audioCtx.currentTime + 0.1, 0);
+  musicNodes = [...pads, ...wind];
+  try { if (audioCtx && masterGain) masterGain.gain.setTargetAtTime((G.cfg.volume||40)/100*0.6, audioCtx.currentTime, 0.4); } catch(e) {}
+  document.getElementById('music-note').style.opacity = '0.7';
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  clearTimeout(musicNodes._melodyTimer);
+  musicNodes.forEach(n => {
+    try { if (n.stop) n.stop(); } catch(e) {}
+    try { if (n.disconnect) n.disconnect(); } catch(e) {}
+  });
+  musicNodes = [];
+  // lower gain instead of destroying context so click sounds still work
+  try { if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3); } catch(e) {}
+  document.getElementById('music-note').style.opacity = '0.3';
+}
+
+function setVolume(v) {
+  G.cfg.volume = parseInt(v);
+  const els = document.querySelectorAll('#sv-vol, #psv-vol');
+  els.forEach(el => { if(el) el.textContent = v; });
+  try { if (masterGain) masterGain.gain.value = v / 100 * 0.6; } catch(e) {}
+}
+
+function toggleMusic() {
+  if (G.cfg.music) {
+    if (!audioCtx || !masterGain) initAudio();
+    if (!musicPlaying) startMusic();
+    else { try { if(audioCtx && masterGain) masterGain.gain.setTargetAtTime((G.cfg.volume||40)/100*0.6, audioCtx.currentTime, 0.3); } catch(e){} }
+  } else {
+    stopMusic();
+  }
+}
+
+function toggleMusicBtn() {
+  G.cfg.music = !G.cfg.music;
+  document.getElementById('t-music').classList.toggle('on', G.cfg.music);
+  toggleMusic();
+}
+
+// Click sound
+function playClick(crit) {
+  try {
+    if (!audioCtx || !masterGain) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = crit ? 880 : 523;
+    const t = audioCtx.currentTime;
+    osc.frequency.exponentialRampToValueAtTime(crit ? 1200 : 650, t + 0.08);
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + (crit ? 0.35 : 0.18));
+    osc.connect(gain); gain.connect(masterGain);
+    osc.start(t); osc.stop(t + 0.4);
+  } catch(e) { /* audio not ready */ }
+}
+
+// ═══════════════════════════════════════════
+// GROWTH STAGES — each has unique geometry
+// ═══════════════════════════════════════════
+const STAGES = [
+  { name:'seedling',       min:0,       scale:0.55 },
+  { name:'sprout',         min:50,      scale:0.68 },
+  { name:'sapling',        min:300,     scale:0.82 },
+  { name:'young bloom',    min:1500,    scale:0.95 },
+  { name:'flourishing',    min:8000,    scale:1.10 },
+  { name:'thriving grove', min:50000,   scale:1.26 },
+  { name:'ancient tree',   min:500000,  scale:1.46 },
+  { name:'spirit tree',    min:5000000, scale:1.72 },
+];
+
+// ── Per-stage color palettes ──────────────────────────────────────────────
+//   each entry: { petal:[], center:[], leaf:[], stem:[], extra:[] }
+const STAGE_COLORS = [
+  // 0 · seedling — soft sage green bud
+  { petal:[[168,210,140],[148,195,118],[158,202,128]], center:[[220,200,120],[210,188,108]], leaf:[[88,138,72],[72,122,58]], stem:[[100,148,82]] },
+  // 1 · sprout — yellow-green fresh
+  { petal:[[195,220,100],[178,210,82],[186,215,90]], center:[[235,210,80],[220,198,68]], leaf:[[90,148,68],[76,135,55]], stem:[[108,155,78]] },
+  // 2 · sapling — peach blossom
+  { petal:[[240,175,120],[228,158,102],[234,168,110]], center:[[215,178,58],[200,165,48]], leaf:[[80,130,65],[68,118,52]], stem:[[95,142,72]] },
+  // 3 · young bloom — warm coral
+  { petal:[[238,128,88],[225,112,72],[232,120,80]], center:[[208,172,52],[195,158,44]], leaf:[[76,125,60],[64,112,48]], stem:[[90,138,68]] },
+  // 4 · flourishing — deep rose pink
+  { petal:[[215,105,128],[200,88,112],[208,96,120]], center:[[195,155,45],[182,142,38]], leaf:[[72,118,58],[60,105,46]], stem:[[85,132,62]] },
+  // 5 · thriving grove — violet purple
+  { petal:[[168,108,200],[152,90,185],[160,98,192]], center:[[185,148,42],[172,136,36]], leaf:[[68,115,55],[56,102,44]], stem:[[80,128,58]] },
+  // 6 · ancient tree — deep indigo gold
+  { petal:[[88,95,195],[75,80,180],[82,88,188]], center:[[228,185,55],[215,172,46]], leaf:[[65,112,52],[54,98,42]], stem:[[76,124,55]] },
+  // 7 · spirit tree — luminous white-gold
+  { petal:[[245,238,200],[235,228,185],[240,233,192]], center:[[255,218,80],[248,205,65]], leaf:[[75,128,62],[62,115,50]], stem:[[88,138,68]] },
+];
+
+function getCurrentStage(tot) {
+  let s = STAGES[0];
+  for (const st of STAGES) { if (tot >= st.min) s = st; else break; }
+  return s;
+}
+function getNextStage(tot) {
+  for (const st of STAGES) { if (tot < st.min) return st; }
+  return null;
+}
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const SAVE = 'grove3';
+let G = {
+  cr:0, tot:0, clicks:0, cps:0, cp:1, mult:1, plv:0, pmult:1,
+  upgs:{}, combo:1, comboT:0, bestCps:0, sess:Date.now(),
+  cfg:{ particles:true, shake:true, glow:true, autosave:true, music:true, volume:40 }
+};
+let mileDone = new Set();
+let currentFaces = [];
+let lastStageIdx = 0;
+
+// ═══════════════════════════════════════════
+// UPGRADES & MILES
+// ═══════════════════════════════════════════
+const UPGS = [
+  {id:'bee',    ic:'·', nm:'Honey Bee',    ds:'Pollinates while you rest',    bc:15,     bm:1.15, dps:.1,  clk:0, at:0},
+  {id:'rain',   ic:'~', nm:'Rain',         ds:'Gently waters the grove',      bc:100,    bm:1.15, dps:.5,  clk:0, at:10},
+  {id:'roots',  ic:'↑', nm:'Deep Roots',   ds:'Draws more from the soil',     bc:200,    bm:1.2,  dps:0,   clk:2, at:100},
+  {id:'sun',    ic:'○', nm:'Sunlight',     ds:'Warms and accelerates growth', bc:500,    bm:1.15, dps:2,   clk:0, at:500},
+  {id:'wind',   ic:'∿', nm:'Seed Wind',    ds:'Carries seeds far and wide',   bc:2000,   bm:1.15, dps:8,   clk:0, at:2000},
+  {id:'myco',   ic:'⌘', nm:'Mycelium',     ds:'Underground forest network',   bc:8000,   bm:1.15, dps:25,  clk:0, at:8000},
+  {id:'river',  ic:'≈', nm:'Forest River', ds:'Nourishes the entire grove',   bc:30000,  bm:1.15, dps:80,  clk:0, at:30000},
+  {id:'ancient',ic:'◆', nm:'Ancient Tree', ds:'Centuries of stored energy',   bc:200000, bm:1.15, dps:400, clk:0, at:200000},
+];
+const MILES = [
+  {id:'s1',   ic:'↑',nm:'First Sprout',   ds:'Your very first seed',         chk:g=>g.tot>=1},
+  {id:'s100', ic:'◦',nm:'Tiny Garden',    ds:'100 seeds',                    chk:g=>g.tot>=100},
+  {id:'s1k',  ic:'‹›',nm:'The Harvest',    ds:'1,000 seeds',                  chk:g=>g.tot>=1000},
+  {id:'c10',  ic:'◇',nm:'Gentle Touch',   ds:'10 touches',                   chk:g=>g.clicks>=10},
+  {id:'c100', ic:'◈',nm:'Green Thumb',    ds:'100 touches',                  chk:g=>g.clicks>=100},
+  {id:'b5',   ic:'*',nm:'Full Bloom',     ds:'×5 bloom streak',              chk:g=>g.combo>=5},
+  {id:'g5',   ic:'◉',nm:'Thriving',      ds:'5 seeds/sec',                  chk:g=>g.cps>=5},
+  {id:'u5',   ic:'⌥',nm:'Cultivator',     ds:'5 cultivations',               chk:g=>Object.values(g.upgs).reduce((a,b)=>a+b,0)>=5},
+  {id:'p1',   ic:'◁',nm:'New Season',     ds:'Complete first season',        chk:g=>g.plv>=1},
+  {id:'s1m',  ic:'▲',nm:'Ancient Grove',  ds:'One million seeds',            chk:g=>g.tot>=1e6},
+];
+
+// ═══════════════════════════════════════════
+// CANVAS — GAME
+// ═══════════════════════════════════════════
+const canvas = document.getElementById('gc');
+const ctx    = canvas.getContext('2d');
+
+function resizeGame() {
+  const el = document.getElementById('center');
+  canvas.width  = el.clientWidth  || 400;
+  canvas.height = el.clientHeight || 400;
+}
+window.addEventListener('resize', resizeGame);
+
+// ── 3D helpers ────────────────────────────────────────────────────────────
+function proj(v,ry,rx,sc,cx,cy) {
+  let [x,y,z]=v;
+  const [cy_,sy_]=[Math.cos(ry),Math.sin(ry)];
+  const [x2,z2]=[x*cy_+z*sy_,-x*sy_+z*cy_];
+  const [cx_,sx_]=[Math.cos(rx),Math.sin(rx)];
+  const [y2,z3]=[y*cx_-z2*sx_,y*sx_+z2*cx_];
+  const f=5/(5+z3);
+  return [cx+x2*f*sc,cy-y2*f*sc,z3];
+}
+function depth(f,ry,rx,sc,cx,cy){ return f.v.reduce((s,v)=>s+proj(v,ry,rx,sc,cx,cy)[2],0)/3; }
+function p3(a,r,y=0){ return [Math.cos(a)*r,y,Math.sin(a)*r]; }
+function T(faces,v0,v1,v2,t,ex={}){ faces.push({v:[v0,v1,v2],t,...ex}); }
+
+// ── Stage colour palettes ─────────────────────────────────────────────────
+// p=petal, p2=inner petal, c=centre, l=leaf, st=stem
+const PALETTES = [
+  // 0 Seedling — pale sage bud
+  { p:[[155,200,130],[138,188,115],[146,194,122]], c:[[205,188,108],[192,176,98]], l:[[82,132,68],[68,118,55]] },
+  // 1 Sprout — lime-yellow fresh shoot
+  { p:[[188,218,95],[172,208,80],[180,213,88]], c:[[230,208,78],[218,196,66]], l:[[88,145,65],[74,132,52]] },
+  // 2 Sapling — soft peach blossom
+  { p:[[238,172,118],[224,155,100],[231,163,109]], c:[[210,174,55],[196,162,46]], l:[[78,128,62],[65,115,50]] },
+  // 3 Young Bloom — warm coral
+  { p:[[235,125,85],[220,110,70],[228,118,78]], p2:[[248,160,110],[235,148,98]], c:[[205,170,50],[192,156,42]], l:[[74,122,58],[62,110,46]] },
+  // 4 Flourishing — deep rose
+  { p:[[210,100,125],[196,85,110],[203,92,118]], p2:[[228,130,148],[215,118,136]], c:[[192,152,44],[180,140,37]], l:[[70,115,56],[58,102,44]] },
+  // 5 Thriving Grove — rich violet
+  { p:[[162,105,198],[148,88,183],[155,96,190]], p2:[[188,135,215],[175,122,202]], c:[[182,145,40],[170,134,34]], l:[[66,112,52],[55,100,42]] },
+  // 6 Ancient Tree — deep blue-indigo with gold
+  { p:[[82,90,192],[70,76,177],[76,83,185]], p2:[[110,115,210],[98,103,198]], c:[[225,182,52],[212,170,44]], l:[[63,110,50],[52,96,40]] },
+  // 7 Spirit Tree — luminous ivory-gold
+  { p:[[248,235,195],[238,225,180],[243,230,188]], p2:[[255,248,215],[248,238,200]], c:[[255,215,78],[248,202,63]], l:[[73,125,60],[60,112,48]] },
+];
+
+// ── Geometry builders — one per stage ────────────────────────────────────
+
+// Shared leaf helper
+function addLeaves(f, count, baseAngle, len, spread) {
+  for(let l=0;l<count;l++){
+    const la = baseAngle + (l/count)*Math.PI*2;
+    const lw = spread;
+    const ST=p3(la,.09,-.17), TIP=p3(la,len,-.06+.05*Math.sin(l));
+    const LP=p3(la-lw,len*.50,-.20), RP=p3(la+lw,len*.50,-.20);
+    const MD=p3(la,len*.54,-.12);
+    T(f,ST,LP,MD,'l',{l:l%2,s:1.0}); T(f,ST,MD,RP,'l',{l:l%2,s:.80});
+    T(f,LP,TIP,MD,'l',{l:l%2,s:.90}); T(f,MD,TIP,RP,'l',{l:l%2,s:.72});
+  }
+}
+
+// LV 0 — Seedling: round closed bud, 2 tiny guard leaves
+function buildStage0(){
+  const f=[];
+  // Bud: smooth dome, slightly lumpy
+  const N=10;
+  for(let i=0;i<N;i++){
+    const a1=(i/N)*Math.PI*2, a2=((i+1)/N)*Math.PI*2;
+    const r1=.34*(0.82+.22*Math.sin(i*1.9)), r2=.34*(0.82+.22*Math.sin((i+1)*1.9));
+    T(f,[0,.62,0],p3(a1,r1,.06),p3(a2,r2,.06),'c',{i:i%5,s:1.0});
+    T(f,p3(a1,r1,.06),p3(a1,r1*.95,-.08),p3(a2,r2,.06),'c',{i:i%5,s:.80});
+    T(f,p3(a2,r2,.06),p3(a1,r1*.95,-.08),p3(a2,r2*.95,-.08),'c',{i:i%5,s:.65});
+  }
+  // Two cupped guard petals tightly wrapping
+  for(let p=0;p<2;p++){
+    const ba=Math.PI*p, len=.68, w=.65;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.20,.04),LB=p3(la,.22,-.02),RB=p3(ra,.22,-.02);
+    const TIP=p3(ba,len,.14),TL=p3(la,len*.6,.08),TR=p3(ra,len*.6,.08),MID=p3(ba,len*.48,.18);
+    T(f,LB,MID,A,'p',{p,s:.85}); T(f,A,MID,RB,'p',{p,s:.92});
+    T(f,LB,TL,MID,'p',{p,s:.74}); T(f,MID,TIP,RB,'p',{p,s:1.0});
+    T(f,TL,TIP,MID,'p',{p,s:.88}); T(f,MID,RB,TR,'p',{p,s:.70}); T(f,TR,RB,TIP,'p',{p,s:.80});
+  }
+  addLeaves(f,2,Math.PI*.5,.62,.42);
+  return f;
+}
+
+// LV 1 — Sprout: stem + 3 open petals starting to unfurl
+function buildStage1(){
+  const f=[];
+  // Slim tapered stem
+  const sw=.055;
+  for(let i=0;i<5;i++){
+    const a1=(i/5)*Math.PI*2, a2=((i+1)/5)*Math.PI*2;
+    T(f,p3(a1,sw,-.55),p3(a2,sw,-.55),p3(a1,sw*.7,.08),'st',{i,s:.88});
+    T(f,p3(a2,sw,-.55),p3(a2,sw*.7,.08),p3(a1,sw*.7,.08),'st',{i,s:.72});
+  }
+  // Small dome
+  for(let i=0;i<7;i++){
+    const a1=(i/7)*Math.PI*2, a2=((i+1)/7)*Math.PI*2;
+    const r=.26*(0.82+.20*Math.sin(i*2.1));
+    T(f,[0,.50,0],p3(a1,r,.07),p3(a2,r,.07),'c',{i:i%5,s:1.0});
+  }
+  // 3 half-open petals
+  for(let p=0;p<3;p++){
+    const ba=(p/3)*Math.PI*2, len=.90, w=.50;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.18,.02),LB=p3(la,.20,-.01),RB=p3(ra,.20,-.01);
+    const TIP=p3(ba,len,.10),TL=p3(la,len*.62,.05),TR=p3(ra,len*.62,.05),MID=p3(ba,len*.50,.13);
+    T(f,LB,MID,A,'p',{p,s:.82}); T(f,A,MID,RB,'p',{p,s:.92});
+    T(f,LB,TL,MID,'p',{p,s:.72}); T(f,MID,TIP,RB,'p',{p,s:1.0});
+    T(f,TL,TIP,MID,'p',{p,s:.86}); T(f,MID,RB,TR,'p',{p,s:.68}); T(f,TR,RB,TIP,'p',{p,s:.78});
+  }
+  addLeaves(f,2,Math.PI*.55,.78,.36);
+  return f;
+}
+
+// LV 2 — Sapling: 5-petal cup flower, distinct heart-shaped petals
+function buildStage2(){
+  const f=[];
+  for(let i=0;i<8;i++){
+    const a1=(i/8)*Math.PI*2,a2=((i+1)/8)*Math.PI*2;
+    const r=.28*(0.84+.24*Math.sin(i*2.0));
+    T(f,[0,.48,0],p3(a1,r,.08),p3(a2,r,.08),'c',{i:i%5,s:1.0});
+    T(f,p3(a1,r,.08),p3(a1,r,-.06),p3(a2,r,.08),'c',{i:i%5,s:.72});
+  }
+  for(let p=0;p<5;p++){
+    const ba=(p/5)*Math.PI*2, len=1.0, w=.52;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.20,.02),LB=p3(la,.22,-.02),RB=p3(ra,.22,-.02);
+    // Heart notch at tip
+    const TIP_L=p3(ba-.08,len*.92,.04),TIP_R=p3(ba+.08,len*.92,.04);
+    const TIP=p3(ba,len*.82,.10); // slightly lower centre
+    const TL=p3(la,len*.60,.03),TR=p3(ra,len*.60,.03),MID=p3(ba,len*.50,.12);
+    T(f,LB,MID,A,'p',{p,s:.82}); T(f,A,MID,RB,'p',{p,s:.92});
+    T(f,LB,TL,MID,'p',{p,s:.72}); T(f,RB,MID,TR,'p',{p,s:.68});
+    T(f,TL,TIP_L,MID,'p',{p,s:.85}); T(f,TR,MID,TIP_R,'p',{p,s:.80});
+    T(f,MID,TIP_L,TIP,'p',{p,s:.95}); T(f,MID,TIP,TIP_R,'p',{p,s:.90});
+  }
+  addLeaves(f,2,Math.PI*.58,.84,.38);
+  return f;
+}
+
+// LV 3 — Young Bloom: 6 classic rounded petals, fully open
+function buildStage3(){
+  const f=[];
+  for(let i=0;i<8;i++){
+    const a1=(i/8)*Math.PI*2,a2=((i+1)/8)*Math.PI*2;
+    const r=.30*(0.82+.22*Math.sin(i*2.1));
+    T(f,[0,.50,0],p3(a1,r,.10),p3(a2,r,.10),'c',{i:i%5,s:1.0});
+    T(f,p3(a1,r,.10),p3(a1,r*1.05,-.05),p3(a2,r,.10),'c',{i:i%5,s:.76});
+    T(f,p3(a2,r,.10),p3(a1,r*1.05,-.05),p3(a2,r*1.05,-.05),'c',{i:i%5,s:.62});
+  }
+  for(let p=0;p<6;p++){
+    const ba=(p/6)*Math.PI*2, len=1.05+.08*Math.sin(p*1.8), w=.44;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.20,.01),LB=p3(la,.22,-.02),RB=p3(ra,.22,-.02);
+    const TIP=p3(ba,len,.06),TL=p3(la,len*.64,.03),TR=p3(ra,len*.64,.03),MID=p3(ba,len*.50,.12);
+    T(f,LB,MID,A,'p',{p,s:.82}); T(f,A,MID,RB,'p',{p,s:.92});
+    T(f,LB,TL,MID,'p',{p,s:.73}); T(f,MID,TIP,RB,'p',{p,s:1.0});
+    T(f,TL,TIP,MID,'p',{p,s:.87}); T(f,MID,RB,TR,'p',{p,s:.69}); T(f,TR,RB,TIP,'p',{p,s:.79});
+  }
+  addLeaves(f,2,Math.PI*.55,.88,.37);
+  return f;
+}
+
+// LV 4 — Flourishing: double-layer 8+8 petals, lush rose
+function buildStage4(){
+  const f=[];
+  for(let i=0;i<10;i++){
+    const a1=(i/10)*Math.PI*2,a2=((i+1)/10)*Math.PI*2;
+    const r=.32*(0.84+.20*Math.sin(i*2.2));
+    T(f,[0,.54,0],p3(a1,r,.12),p3(a2,r,.12),'c',{i:i%5,s:1.0});
+    T(f,p3(a1,r,.12),p3(a1,r*1.08,-.05),p3(a2,r,.12),'c',{i:i%5,s:.74});
+    T(f,p3(a2,r,.12),p3(a1,r*1.08,-.05),p3(a2,r*1.08,-.05),'c',{i:i%5,s:.60});
+  }
+  // Outer 8 petals
+  for(let p=0;p<8;p++){
+    const ba=(p/8)*Math.PI*2, len=1.10+.06*Math.sin(p*1.3), w=.42;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.22,.01),LB=p3(la,.24,-.02),RB=p3(ra,.24,-.02);
+    const TIP=p3(ba,len,.07),TL=p3(la,len*.63,.03),TR=p3(ra,len*.63,.03),MID=p3(ba,len*.50,.13);
+    T(f,LB,MID,A,'p',{p:p%3,s:.80}); T(f,A,MID,RB,'p',{p:p%3,s:.92});
+    T(f,LB,TL,MID,'p',{p:p%3,s:.72}); T(f,MID,TIP,RB,'p',{p:p%3,s:1.0});
+    T(f,TL,TIP,MID,'p',{p:p%3,s:.86}); T(f,MID,RB,TR,'p',{p:p%3,s:.68}); T(f,TR,RB,TIP,'p',{p:p%3,s:.78});
+  }
+  // Inner 8 shorter petals, rotated half-step
+  for(let p=0;p<8;p++){
+    const ba=(p/8)*Math.PI*2+Math.PI/8, len=.65, w=.34;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.18,.05),LB=p3(la,.20,.02),RB=p3(ra,.20,.02);
+    const TIP=p3(ba,len,.10),MID=p3(ba,len*.50,.14);
+    T(f,LB,MID,A,'p2',{p:p%3,s:.88}); T(f,A,MID,RB,'p2',{p:p%3,s:.95});
+    T(f,LB,TIP,MID,'p2',{p:p%3,s:.80}); T(f,MID,TIP,RB,'p2',{p:p%3,s:.92});
+  }
+  addLeaves(f,3,Math.PI*.48,.90,.40);
+  return f;
+}
+
+// LV 5 — Thriving Grove: sunflower — wide disc + 13 ray petals
+function buildStage5(){
+  const f=[];
+  // Large textured disc
+  for(let i=0;i<12;i++){
+    const a1=(i/12)*Math.PI*2,a2=((i+1)/12)*Math.PI*2;
+    const r=.40*(0.86+.16*Math.sin(i*2.5));
+    T(f,[0,.56,0],p3(a1,r,.13),p3(a2,r,.13),'c',{i:i%5,s:1.0});
+    T(f,p3(a1,r,.13),p3(a1,r*1.06,-.04),p3(a2,r,.13),'c',{i:i%5,s:.74});
+    T(f,p3(a2,r,.13),p3(a1,r*1.06,-.04),p3(a2,r*1.06,-.04),'c',{i:i%5,s:.60});
+    // inner dark ring
+    T(f,[0,.12,0],p3(a1,r*.52,.09),p3(a2,r*.52,.09),'c',{i:(i+3)%5,s:.50});
+  }
+  // 13 long strap petals
+  for(let p=0;p<13;p++){
+    const ba=(p/13)*Math.PI*2, len=1.18+.05*Math.sin(p*2.0), w=.30;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.26,.01),LB=p3(la,.28,-.01),RB=p3(ra,.28,-.01);
+    const TIP=p3(ba,len,.04),TL=p3(la,len*.58,.02),TR=p3(ra,len*.58,.02),MID=p3(ba,len*.47,.10);
+    T(f,LB,MID,A,'p',{p:p%3,s:.82}); T(f,A,MID,RB,'p',{p:p%3,s:.90});
+    T(f,LB,TL,MID,'p',{p:p%3,s:.72}); T(f,MID,TIP,RB,'p',{p:p%3,s:1.0});
+    T(f,TL,TIP,MID,'p',{p:p%3,s:.84}); T(f,MID,RB,TR,'p',{p:p%3,s:.66}); T(f,TR,RB,TIP,'p',{p:p%3,s:.76});
+  }
+  addLeaves(f,3,Math.PI*.46,.94,.40);
+  return f;
+}
+
+// LV 6 — Ancient Tree: geometric lotus — 6 wide + 6 inner narrow
+function buildStage6(){
+  const f=[];
+  // Faceted crystal centre
+  for(let i=0;i<8;i++){
+    const a1=(i/8)*Math.PI*2,a2=((i+1)/8)*Math.PI*2;
+    const r=.36*(0.88+.18*Math.sin(i*2.0));
+    T(f,[0,.68,0],p3(a1,r,.10),p3(a2,r,.10),'c',{i:i%5,s:1.0});
+    T(f,p3(a1,r,.10),p3(a1,r*.72,-.10),p3(a2,r,.10),'c',{i:i%5,s:.72});
+    T(f,p3(a2,r,.10),p3(a1,r*.72,-.10),p3(a2,r*.72,-.10),'c',{i:i%5,s:.58});
+    T(f,[0,-.38,0],p3(a1,r*.72,-.10),p3(a2,r*.72,-.10),'c',{i:i%5,s:.44});
+  }
+  // 6 wide outer lotus petals with split tip
+  for(let p=0;p<6;p++){
+    const ba=(p/6)*Math.PI*2, len=1.14, w=.52;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.24,.04),LB=p3(la,.26,-.02),RB=p3(ra,.26,-.02);
+    const TL=p3(la,len*.56,-.01),TR=p3(ra,len*.56,-.01);
+    const TIP_L=p3(ba-.12,len*.88,.01),TIP_R=p3(ba+.12,len*.88,.01),MID=p3(ba,len*.47,.13);
+    T(f,LB,MID,A,'p',{p,s:.80}); T(f,A,MID,RB,'p',{p,s:.92});
+    T(f,LB,TL,MID,'p',{p,s:.68}); T(f,RB,MID,TR,'p',{p,s:.64});
+    T(f,TL,TIP_L,MID,'p',{p,s:.78}); T(f,TR,MID,TIP_R,'p',{p,s:.75});
+    T(f,MID,TIP_L,TIP_R,'p',{p,s:.98});
+  }
+  // 6 narrow inner spear petals
+  for(let p=0;p<6;p++){
+    const ba=(p/6)*Math.PI*2+Math.PI/6, len=.80, w=.22;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.20,.06),LB=p3(la,.22,.01),RB=p3(ra,.22,.01);
+    const TIP=p3(ba,len,.01),MID=p3(ba,len*.48,.12);
+    T(f,LB,MID,A,'p2',{p,s:.88}); T(f,A,MID,RB,'p2',{p,s:.96});
+    T(f,LB,TIP,MID,'p2',{p,s:.76}); T(f,MID,TIP,RB,'p2',{p,s:.90});
+  }
+  addLeaves(f,4,Math.PI*.44,.95,.42);
+  return f;
+}
+
+// LV 7 — Spirit Tree: radiant 12+12 star mandala
+function buildStage7(){
+  const f=[];
+  // Triple-ring glowing centre
+  for(let ring=0;ring<3;ring++){
+    const N=8+ring*2, R=.20+ring*.14, yBase=.52-ring*.16;
+    for(let i=0;i<N;i++){
+      const a1=(i/N)*Math.PI*2+(ring*.25), a2=((i+1)/N)*Math.PI*2+(ring*.25);
+      const r=R*(0.90+.16*Math.sin(i*2.4));
+      T(f,[0,yBase,0],p3(a1,r,yBase-.24),p3(a2,r,yBase-.24),'c',{i:(i+ring*4)%5,s:1.0-.08*ring});
+    }
+  }
+  // 12 long sharp outer star rays
+  for(let p=0;p<12;p++){
+    const ba=(p/12)*Math.PI*2, len=1.20+.04*Math.cos(p*.9), w=.26;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.24,.04),LB=p3(la,.26,-.01),RB=p3(ra,.26,-.01);
+    const TIP=p3(ba,len,.0),MID=p3(ba,len*.46,.13);
+    T(f,LB,MID,A,'p',{p:p%3,s:.82}); T(f,A,MID,RB,'p',{p:p%3,s:.93});
+    T(f,LB,TIP,MID,'p',{p:p%3,s:.74}); T(f,MID,TIP,RB,'p',{p:p%3,s:1.0});
+  }
+  // 12 medium petals at offset
+  for(let p=0;p<12;p++){
+    const ba=(p/12)*Math.PI*2+Math.PI/12, len=.78, w=.30;
+    const la=ba-w*.5,ra=ba+w*.5;
+    const A=p3(ba,.20,.05),LB=p3(la,.22,.02),RB=p3(ra,.22,.02);
+    const TIP=p3(ba,len,.02),MID=p3(ba,len*.50,.12);
+    T(f,LB,MID,A,'p2',{p:p%3,s:.88}); T(f,A,MID,RB,'p2',{p:p%3,s:.96});
+    T(f,LB,TIP,MID,'p2',{p:p%3,s:.78}); T(f,MID,TIP,RB,'p2',{p:p%3,s:.92});
+  }
+  addLeaves(f,6,Math.PI*.07,.96,.44);
+  return f;
+}
+
+const BUILDERS = [buildStage0,buildStage1,buildStage2,buildStage3,
+                  buildStage4,buildStage5,buildStage6,buildStage7];
+
+function buildForStage(idx){ return BUILDERS[Math.min(idx,7)](); }
+// Menu preview uses stage 3 (a nice fully-open flower)
+function buildFlower(){ return buildStage3(); }
+
+// ── Orbs ─────────────────────────────────────────────────────────────────
+const ORBS=Array.from({length:10},(_,i)=>({
+  a:(i/10)*Math.PI*2, r:1.55+Math.random()*.65,
+  sp:.13+Math.random()*.2, yo:(Math.random()-.5)*.65,
+  sz:.048+Math.random()*.042,
+  kind:['petal','seed','leaf'][i%3], phase:Math.random()*Math.PI*2
+}));
+
+let swayT=0, scl=1, tscl=1, glow=0, shake=0, sX=0, sY=0, cAnim=0;
+let displayScale=1, targetDisplayScale=1;
+let growthFlash=0;
+let lastT=performance.now();
+let clickCount=0;
+let currentStageIdx=0;
+
+function updateGrowthDisplay() {
+  const stage=getCurrentStage(G.tot);
+  const next=getNextStage(G.tot);
+  const stageIdx=STAGES.indexOf(stage);
+  targetDisplayScale = stage.scale;
+
+  if (stageIdx !== lastStageIdx) {
+    lastStageIdx = stageIdx;
+    currentFaces = buildForStage(stageIdx);
+    currentStageIdx = stageIdx;
+    growthFlash = 1.0;
+    toast('· '+stage.name+'!');
+  }
+
+  const progressMin=stage.min, progressMax=next?next.min:stage.min*10;
+  const pct=next?Math.min((G.tot-progressMin)/(progressMax-progressMin),1)*100:100;
+  document.getElementById('growth-bar').style.width=pct+'%';
+  document.getElementById('growth-label').textContent=stage.name+' · lv '+(stageIdx+1);
+  document.getElementById('s-stage').textContent=stage.name;
+}
+
+function getColor(f, pal, glow) {
+  const gl=glow*.42, sh=f.s||.85;
+  let base;
+  if      (f.t==='p' ) base = pal.p [f.p%pal.p.length];
+  else if (f.t==='p2') base = (pal.p2||pal.p)[f.p%(pal.p2||pal.p).length];
+  else if (f.t==='c' ) base = pal.c [f.i%pal.c.length];
+  else if (f.t==='st') base = pal.l [f.i%pal.l.length];
+  else                 base = pal.l [((f.l||0)*2+(f.s>.9?1:0))%pal.l.length];
+  const lf=Math.max(.30,sh);
+  return [
+    Math.min(255, base[0]*lf + (f.t==='p'||f.t==='p2'?gl*20:0)),
+    Math.min(255, base[1]*lf + (f.t==='p'||f.t==='p2'?gl*10:0)),
+    Math.min(255, base[2]*lf)
+  ];
+}
+
+function drawGame(now) {
+  requestAnimationFrame(drawGame);
+  const dt=Math.min((now-lastT)/1000,.05); lastT=now;
+
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  swayT+=dt*(G.cfg.rot||50)/100*.30+.05;
+  scl+=(tscl-scl)*13*dt;
+  displayScale+=(targetDisplayScale-displayScale)*2.2*dt;
+  glow=Math.max(0,glow-.58*dt);
+  growthFlash=Math.max(0,growthFlash-.75*dt);
+  if(shake>0){shake-=dt*4;sX=(Math.random()-.5)*shake*4;sY=(Math.random()-.5)*shake*2.5;}
+  else{sX*=.5;sY*=.5;}
+  cAnim=Math.max(0,cAnim-dt);
+
+  const CX=W/2+sX, CY=H/2+sY+8;
+  const ry=Math.sin(swayT*.58)*.12;
+  const rx=.26+(cAnim>0?Math.sin(cAnim*22)*.04:0)+Math.sin(swayT*.24)*.026;
+  const sc=Math.min(W,H)*.185*scl*displayScale;
+  const cg=G.combo>1?(Math.sin(Date.now()*.003)*.5+.5)*.06:0;
+
+  const pal = PALETTES[currentStageIdx] || PALETTES[0];
+
+  // Ambient dappled light
+  [[.44,.28,.036+cg],[.63,.72,.020],[.25,.65,.016]].forEach(([fx,fy,a])=>{
+    const ga=ctx.createRadialGradient(W*fx,H*fy,0,W*fx,H*fy,sc*1.3);
+    ga.addColorStop(0,`rgba(255,218,112,${a+glow*.025+growthFlash*.07})`);
+    ga.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath();ctx.arc(W*fx,H*fy,sc*1.3,0,Math.PI*2);
+    ctx.fillStyle=ga;ctx.fill();
+  });
+
+  // Growth flash aura (stage-tinted)
+  if(growthFlash>0){
+    const pc=pal.p[0];
+    const gfa=ctx.createRadialGradient(CX,CY,0,CX,CY,sc*1.7);
+    gfa.addColorStop(0,`rgba(${pc[0]},${pc[1]},${pc[2]},${growthFlash*.30})`);
+    gfa.addColorStop(.5,`rgba(255,242,130,${growthFlash*.18})`);
+    gfa.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath();ctx.arc(CX,CY,sc*1.7,0,Math.PI*2);
+    ctx.fillStyle=gfa;ctx.fill();
+  }
+
+  // Sun glow
+  if(G.cfg.glow){
+    const gr=sc*1.0+glow*sc*.28;
+    const ga=ctx.createRadialGradient(CX,CY,0,CX,CY,gr);
+    ga.addColorStop(0,`rgba(255,198,72,${.065+glow*.11+cg})`);
+    ga.addColorStop(.5,`rgba(178,222,120,${.022+glow*.036})`);
+    ga.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath();ctx.arc(CX,CY,gr,0,Math.PI*2);
+    ctx.fillStyle=ga;ctx.fill();
+  }
+
+  // Orbs (tint matches stage petals)
+  const orbCol=pal.p[0];
+  ORBS.forEach(o=>{
+    o.a+=dt*o.sp;
+    const ox=Math.cos(o.a)*o.r*sc*.50;
+    const oz=Math.sin(o.a)*o.r;
+    const oy=(o.yo+Math.sin(o.a*.7+o.phase)*.3)*sc*.18;
+    const df=5/(5+oz*.22);
+    const px=CX+ox*df,py=CY-oy*df,s=o.sz*sc*df;
+    ctx.save();ctx.translate(px,py);ctx.rotate(o.a*1.6);
+    ctx.globalAlpha=.22+df*.13;
+    if(o.kind==='petal'){
+      ctx.beginPath();ctx.ellipse(0,0,s*.5,s,0,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${orbCol[0]},${orbCol[1]},${orbCol[2]},.55)`;ctx.fill();
+    } else if(o.kind==='seed'){
+      ctx.beginPath();ctx.arc(0,0,s*.38,0,Math.PI*2);
+      ctx.fillStyle='rgba(162,128,50,.48)';ctx.fill();
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-s*1.4);
+      ctx.strokeStyle='rgba(132,106,40,.30)';ctx.lineWidth=.7;ctx.stroke();
+    } else {
+      const lc=pal.l[0];
+      ctx.beginPath();ctx.ellipse(0,0,s*.30,s*.66,Math.PI*.3,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${lc[0]},${lc[1]},${lc[2]},.46)`;ctx.fill();
+    }
+    ctx.globalAlpha=1;ctx.restore();
+  });
+
+  // Draw faces
+  const faces=currentFaces.length?currentFaces:buildStage3();
+  const sorted=[...faces].sort((a,b)=>depth(b,ry,rx,sc,CX,CY)-depth(a,ry,rx,sc,CX,CY));
+  sorted.forEach(f=>{
+    const pts=f.v.map(v=>proj(v,ry,rx,sc,CX,CY));
+    const ax=pts[1][0]-pts[0][0],ay=pts[1][1]-pts[0][1];
+    const bx=pts[2][0]-pts[0][0],by=pts[2][1]-pts[0][1];
+    const nz=ax*by-ay*bx;
+    if(Math.abs(nz)<0.6)return;
+    const lf=Math.max(.28,.28+.72*Math.abs(nz)/(Math.hypot(ax,ay)*Math.hypot(bx,by)+.001));
+    const fs=Object.assign({},f,{s:(f.s||.85)*lf});
+    const [r,g,b]=getColor(fs,pal,glow);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0],pts[0][1]);
+    ctx.lineTo(pts[1][0],pts[1][1]);
+    ctx.lineTo(pts[2][0],pts[2][1]);
+    ctx.closePath();
+    ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
+    ctx.fill();
+    ctx.strokeStyle=`rgba(${(r*.58)|0},${(g*.58)|0},${(b*.58)|0},.12)`;
+    ctx.lineWidth=.5;ctx.stroke();
+  });
+}
+
+// ═══════════════════════════════════════════
+// MENU FLOWER (small animated preview)
+// ═══════════════════════════════════════════
+const mfc = document.getElementById('menu-flower-canvas');
+const mctx = mfc.getContext('2d');
+const menuFaces = buildFlower();
+let menuRy = 0;
+
+function drawMenuFlower(now) {
+  if (document.getElementById('screen-menu').classList.contains('active')) {
+    requestAnimationFrame(drawMenuFlower);
+  }
+  mctx.clearRect(0,0,mfc.width,mfc.height);
+  menuRy += 0.008;
+  const CX=mfc.width/2, CY=mfc.height/2+6;
+  const sc=mfc.width*.19;
+  const ry=Math.sin(menuRy*.5)*.18;
+  const rx=.3+Math.sin(menuRy*.22)*.04;
+  const mpal = PALETTES[3]; // stage 3 = young bloom
+
+  // glow
+  const ga=mctx.createRadialGradient(CX,CY,0,CX,CY,sc*1.1);
+  ga.addColorStop(0,'rgba(255,195,70,.12)');
+  ga.addColorStop(1,'rgba(0,0,0,0)');
+  mctx.beginPath();mctx.arc(CX,CY,sc*1.1,0,Math.PI*2);
+  mctx.fillStyle=ga;mctx.fill();
+
+  const sorted=[...menuFaces].sort((a,b)=>depth(b,ry,rx,sc,CX,CY)-depth(a,ry,rx,sc,CX,CY));
+  sorted.forEach(f=>{
+    const pts=f.v.map(v=>proj(v,ry,rx,sc,CX,CY));
+    const ax=pts[1][0]-pts[0][0],ay=pts[1][1]-pts[0][1];
+    const bx=pts[2][0]-pts[0][0],by=pts[2][1]-pts[0][1];
+    const nz=ax*by-ay*bx;
+    if(Math.abs(nz)<0.5)return;
+    const lf=Math.max(.28,.28+.72*Math.abs(nz)/(Math.hypot(ax,ay)*Math.hypot(bx,by)+.001));
+    const fs=Object.assign({},f,{s:(f.s||.85)*lf});
+    const [r,g,b]=getColor(fs,mpal,0);
+    mctx.beginPath();
+    mctx.moveTo(pts[0][0],pts[0][1]);mctx.lineTo(pts[1][0],pts[1][1]);mctx.lineTo(pts[2][0],pts[2][1]);
+    mctx.closePath();
+    mctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;mctx.fill();
+    mctx.strokeStyle=`rgba(${(r*.58)|0},${(g*.58)|0},${(b*.58)|0},.12)`;
+    mctx.lineWidth=.5;mctx.stroke();
+  });
+}
+requestAnimationFrame(drawMenuFlower);
+
+// Floating leaves on menu bg
+const menuCanvas = document.getElementById('menu-canvas');
+const mbc = menuCanvas.getContext('2d');
+function resizeMenuCanvas(){menuCanvas.width=window.innerWidth;menuCanvas.height=window.innerHeight;}
+resizeMenuCanvas();
+window.addEventListener('resize',resizeMenuCanvas);
+const bgLeaves=Array.from({length:18},(_,i)=>({
+  x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
+  vx:(Math.random()-.5)*.18,vy:-.12-Math.random()*.15,
+  rot:Math.random()*Math.PI*2,vr:(Math.random()-.5)*.008,
+  s:8+Math.random()*14,op:.08+Math.random()*.14,
+  col:['rgba(74,124,89','rgba(106,158,114','rgba(130,180,100'][i%3]
+}));
+function drawMenuBg(){
+  if(!document.getElementById('screen-menu').classList.contains('active'))return;
+  requestAnimationFrame(drawMenuBg);
+  mbc.clearRect(0,0,menuCanvas.width,menuCanvas.height);
+  bgLeaves.forEach(l=>{
+    l.x+=l.vx;l.y+=l.vy;l.rot+=l.vr;
+    if(l.y<-20){l.y=menuCanvas.height+10;l.x=Math.random()*menuCanvas.width;}
+    mbc.save();mbc.translate(l.x,l.y);mbc.rotate(l.rot);
+    mbc.beginPath();mbc.ellipse(0,0,l.s*.38,l.s,Math.PI*.2,0,Math.PI*2);
+    mbc.fillStyle=l.col+','+l.op+')';mbc.fill();mbc.restore();
+  });
+}
+requestAnimationFrame(drawMenuBg);
+
+// ═══════════════════════════════════════════
+// SCREEN NAVIGATION
+// ═══════════════════════════════════════════
+let gameStarted = false;
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function startGame(){
+  initAudio();
+  if(G.cfg.music && !musicPlaying) startMusic();
+  showScreen('screen-game');
+  if(!gameStarted){
+    gameStarted=true;
+    resizeGame();
+    currentFaces=buildForStage(STAGES.indexOf(getCurrentStage(G.tot)));
+    lastStageIdx=STAGES.indexOf(getCurrentStage(G.tot));
+    currentStageIdx=lastStageIdx;
+    displayScale=getCurrentStage(G.tot).scale;
+    targetDisplayScale=displayScale;
+    requestAnimationFrame(drawGame);
+  }
+}
+function showSettings(){ showScreen('screen-settings'); applySettings(); }
+function backToMenu(){
+  showScreen('screen-menu');
+  requestAnimationFrame(drawMenuFlower);
+  requestAnimationFrame(drawMenuBg);
+}
+function exitGame(){
+  if(confirm('Leave the grove?')){ save(); window.close(); }
+}
+
+// ═══════════════════════════════════════════
+// CLICK
+// ═══════════════════════════════════════════
+canvas.addEventListener('click',e=>{
+  if (isPaused) return;
+  const r=canvas.getBoundingClientRect();
+  const dx=e.clientX-r.left-canvas.width/2;
+  const dy=e.clientY-r.top-canvas.height/2-8;
+  if(Math.sqrt(dx*dx+dy*dy)>Math.min(canvas.width,canvas.height)*.31)return;
+  doClick(e.clientX,e.clientY);
+});
+
+function doClick(x,y){
+  const crit=Math.random()<.05+G.combo*.01;
+  const power=G.cp*G.mult*G.pmult*G.combo*(crit?3:1);
+  G.cr+=power;G.tot+=power;G.clicks++;
+  G.combo=Math.min(G.combo+.2,10);G.comboT=3;
+  clickCount++;
+
+  // Scale pulse per click
+  tscl = 0.90 + Math.min(clickCount * 0.001, 0.05); // micro grow
+  setTimeout(()=>tscl=1,130);
+
+  glow=Math.min(glow+.55,2);cAnim=.27;
+  if(G.cfg.shake&&crit)shake=.7;
+  if(G.cfg.particles)spawnFX(x,y,power,crit);
+  playClick(crit);
+  updateGrowthDisplay();
+  updateUI();
+}
+
+function spawnFX(x,y,amt,crit){
+  const box=document.getElementById('center');
+  const r=box.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='cfloat'+(crit?' crit':'');
+  el.textContent=(crit?'* ':'+')+ fmt(amt);
+  el.style.cssText=`left:${x-r.left-16}px;top:${y-r.top-8}px`;
+  box.appendChild(el);setTimeout(()=>el.remove(),830);
+  const n=crit?6:3;
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');
+    d.className='petal';
+    d.style.cssText=`left:${x-r.left+(Math.random()-.5)*30}px;top:${y-r.top+(Math.random()-.5)*30}px;`
+      +`transform:rotate(${Math.random()*360}deg);animation-duration:${.48+Math.random()*.32}s`;
+    box.appendChild(d);setTimeout(()=>d.remove(),900);
+  }
+}
+
+// ═══════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════
+let lastL=Date.now();
+setInterval(()=>{
+  if (isPaused) { lastL = Date.now(); return; } // freeze & reset timer when paused
+  const now=Date.now(),dt=(now-lastL)/1000;lastL=now;
+  const inc=G.cps*G.mult*G.pmult*dt;
+  G.cr+=inc;G.tot+=inc;
+  if(G.comboT>0)G.comboT-=dt;else G.combo=Math.max(1,G.combo-.3*dt);
+  const eff=G.cps*G.mult*G.pmult;
+  if(eff>G.bestCps)G.bestCps=eff;
+  document.getElementById('season-btn').style.display=G.tot>=1e6?'block':'none';
+  updateGrowthDisplay();
+  updateUI();checkMiles();
+},60);
+
+// ═══════════════════════════════════════════
+// UPGRADES
+// ═══════════════════════════════════════════
+function cost(u){return Math.floor(u.bc*Math.pow(u.bm,G.upgs[u.id]||0));}
+function buyUpg(id){
+  const u=UPGS.find(x=>x.id===id);if(!u)return;
+  const c=cost(u);
+  if(G.cr<c){toast('not enough seeds');return;}
+  G.cr-=c;G.upgs[id]=(G.upgs[id]||0)+1;
+  recalc();renderUpgs();updateUI();
+  toast(u.ic+' '+u.nm+' level '+(G.upgs[id]));
+}
+function recalc(){
+  G.cps=0;G.cp=1;
+  UPGS.forEach(u=>{const n=G.upgs[u.id]||0;G.cps+=u.dps*n;G.cp+=u.clk*n;});
+  const tot=Object.values(G.upgs).reduce((a,b)=>a+b,0);
+  G.mult=1+Math.floor(tot/10)*.1;
+}
+function renderUpgs(){
+  const c=document.getElementById('upg-list');c.innerHTML='';
+  UPGS.forEach(u=>{
+    const n=G.upgs[u.id]||0,c2=cost(u);
+    const lk=G.tot<u.at&&n===0,can=!lk&&G.cr>=c2;
+    const d=document.createElement('div');
+    d.className='ucard'+(lk?' locked':'')+(can?' can':'');
+    d.onclick=()=>!lk&&buyUpg(u.id);
+    d.innerHTML=`<div class="u-row"><span class="u-ic">${u.ic}</span><span class="u-nm">${u.nm}</span><span class="u-lv">${n?'lv '+n:''}</span></div>`
+      +(lk?`<div class="u-lock">unlocks at ${fmt(u.at)}</div>`:`<div class="u-cost">${fmt(c2)} seeds</div>`);
+    c.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════
+// MILESTONES
+// ═══════════════════════════════════════════
+function checkMiles(){
+  MILES.forEach(m=>{
+    if(!mileDone.has(m.id)&&m.chk(G)){mileDone.add(m.id);toast(m.ic+' '+m.nm);renderMiles();}
+  });
+}
+function renderMiles(){
+  const c=document.getElementById('mile-list');c.innerHTML='';
+  MILES.forEach(m=>{
+    const done=mileDone.has(m.id);
+    const d=document.createElement('div');
+    d.className='mile-item'+(done?' done':'');
+    d.innerHTML=`<span class="mi-ic">${m.ic}</span><div><div class="mi-nm">${m.nm}</div><div class="mi-ds">${m.ds}</div></div><span class="mi-ok">✓</span>`;
+    c.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════
+// UI
+// ═══════════════════════════════════════════
+function fmt(n){
+  n=Math.floor(n);
+  if(n>=1e12)return(n/1e12).toFixed(2)+'T';
+  if(n>=1e9)return(n/1e9).toFixed(2)+'B';
+  if(n>=1e6)return(n/1e6).toFixed(2)+'M';
+  if(n>=1e3)return(n/1e3).toFixed(1)+'K';
+  return n+'';
+}
+function updateUI(){
+  const eff=G.cps*G.mult*G.pmult;
+  document.getElementById('seed-big').textContent=fmt(G.cr);
+  document.getElementById('h-cps').textContent=fmt(eff)+'/s';
+  document.getElementById('h-tot').textContent=fmt(G.tot);
+  document.getElementById('h-pre').textContent='×'+G.pmult.toFixed(1);
+  document.getElementById('s-cp').textContent=fmt(G.cp*G.mult*G.pmult);
+  document.getElementById('s-cps').textContent=fmt(eff)+'/s';
+  document.getElementById('s-mx').textContent='×'+(G.mult*G.pmult).toFixed(2);
+  document.getElementById('s-tc').textContent=fmt(G.clicks);
+  document.getElementById('cc').textContent=G.combo.toFixed(1);
+  document.getElementById('bloom-streak').classList.toggle('show',G.combo>1.6);
+  const el=Date.now()-G.sess,m=Math.floor(el/60000),s=Math.floor((el%60000)/1000);
+  document.getElementById('b-time').textContent=m+':'+(s+'').padStart(2,'0');
+  document.getElementById('b-best').textContent=fmt(G.bestCps);
+  document.querySelectorAll('.ucard').forEach((c,i)=>{
+    const u=UPGS[i];if(!u)return;
+    const lk=G.tot<u.at&&(G.upgs[u.id]||0)===0;
+    c.classList.toggle('can',!lk&&G.cr>=cost(u));
+  });
+}
+
+// ═══════════════════════════════════════════
+// PRESTIGE
+// ═══════════════════════════════════════════
+function openPrestige(){
+  document.getElementById('pre-bonus').textContent='seasonal blessing ×'+(1+(G.plv+1)*.5).toFixed(1);
+  openModal('m-pre');
+}
+function doPrestige(){
+  closeModal('m-pre');
+  G.plv++;G.pmult=1+G.plv*.5;
+  G.cr=0;G.tot=0;G.upgs={};
+  clickCount=0;lastStageIdx=0;currentStageIdx=0;
+  displayScale=STAGES[0].scale;targetDisplayScale=STAGES[0].scale;
+  currentFaces=buildForStage(0);
+  recalc();renderUpgs();renderMiles();updateUI();
+  toast('· new season — blessing ×'+G.pmult.toFixed(1));save();
+}
+
+// ═══════════════════════════════════════════
+// SAVE / LOAD
+// ═══════════════════════════════════════════
+function save(){
+  localStorage.setItem(SAVE,JSON.stringify({...G,miles:[...mileDone]}));
+  const el=document.getElementById('sav-flash');
+  el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1600);
+  document.getElementById('save-note').textContent='saved '+new Date().toLocaleTimeString();
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE)||'null');if(!d)return;
+    Object.assign(G,d);if(d.miles)d.miles.forEach(m=>mileDone.add(m));
+    recalc();
+  }catch(e){}
+}
+function manualSave(){save();toast('saved');}
+function doReset(){if(confirm('Reset the entire garden?')){localStorage.removeItem(SAVE);location.reload();}}
+setInterval(()=>{if(G.cfg.autosave)save();},30000);
+
+// ═══════════════════════════════════════════
+// SETTINGS HELPERS
+// ═══════════════════════════════════════════
+function tset(k,id,cb){
+  G.cfg[k]=!G.cfg[k];
+  document.getElementById(id).classList.toggle('on',G.cfg[k]);
+  if(cb)cb();
+}
+function applySettings(){
+  [['particles','t-par'],['shake','t-shk'],['glow','t-glw'],['autosave','t-asv'],['music','t-music']].forEach(([k,id])=>
+    document.getElementById(id).classList.toggle('on',G.cfg[k]));
+  document.getElementById('sl-vol').value=G.cfg.volume||40;
+  document.getElementById('sv-vol').textContent=G.cfg.volume||40;
+}
+
+// ═══════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function openStats(){
+  const el=Date.now()-G.sess,m=Math.floor(el/60000),s=Math.floor((el%60000)/1000);
+  document.getElementById('stats-rows').innerHTML=[
+    ['seeds harvested',fmt(G.tot)],['current seeds',fmt(G.cr)],
+    ['total touches',fmt(G.clicks)],['growth/sec',fmt(G.cps*G.mult*G.pmult)],
+    ['harvest power',fmt(G.cp*G.mult*G.pmult)],['abundance','×'+(G.mult*G.pmult).toFixed(2)],
+    ['peak growth',fmt(G.bestCps)+'/s'],['season',G.plv],
+    ['blessing','×'+G.pmult.toFixed(1)],['discoveries',mileDone.size+'/'+MILES.length],
+    ['time in grove',m+'m '+s+'s'],
+  ].map(([l,v])=>`<div class="s-row"><span class="s-l">${l}</span><span class="s-v">${v}</span></div>`).join('');
+  openModal('m-stats');
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+function toast(msg){
+  const c=document.getElementById('toasts');
+  const d=document.createElement('div');
+  d.className='toast';d.textContent=msg;
+  c.appendChild(d);setTimeout(()=>d.remove(),2600);
+}
+
+// ═══════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.code==='Escape') {
+    if (document.getElementById('screen-game').classList.contains('active')) {
+      e.preventDefault();
+      // close any open modal first, else toggle pause
+      const openModal = document.querySelector('.ov.open');
+      if (openModal) { openModal.classList.remove('open'); }
+      else { togglePause(); }
+      return;
+    }
+  }
+  if(e.code==='Space'&&document.getElementById('screen-game').classList.contains('active')){
+    e.preventDefault();
+    if (isPaused) return;
+    const r=document.getElementById('center').getBoundingClientRect();
+    doClick(r.left+r.width/2,r.top+r.height/2);
+  }
+  if(e.ctrlKey&&e.code==='KeyS'){e.preventDefault();manualSave();}
+});
+
+// ═══════════════════════════════════════════
+// PAUSE SYSTEM
+// ═══════════════════════════════════════════
+let isPaused = false;
+let pauseSettingsOpen = false;
+
+function togglePause() {
+  isPaused = !isPaused;
+  const overlay = document.getElementById('pause-overlay');
+  const btn = document.getElementById('pause-btn');
+
+  if (isPaused) {
+    overlay.classList.add('open');
+    btn.textContent = '▸ resume';
+    btn.classList.add('paused');
+    // Dim music while paused
+    if (audioCtx && masterGain) {
+      try {
+        const t = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(t);
+        masterGain.gain.linearRampToValueAtTime(masterGain.gain.value * 0.25, t + 0.4);
+      } catch(e) {}
+    }
+    // Sync pause settings toggles
+    syncPauseSettings();
+  } else {
+    overlay.classList.remove('open');
+    btn.textContent = '⏸ pause';
+    btn.classList.remove('paused');
+    // Close settings sub-panel
+    document.getElementById('pause-settings-panel').classList.remove('open');
+    document.getElementById('pbtn-settings').style.borderColor = '';
+    pauseSettingsOpen = false;
+    // Restore music volume
+    if (audioCtx && masterGain && G.cfg.music) {
+      try {
+        masterGain.gain.linearRampToValueAtTime(G.cfg.volume / 100 * 0.6, audioCtx.currentTime + 0.4);
+      } catch(e) {}
+    }
+  }
+}
+
+function togglePauseSettings() {
+  pauseSettingsOpen = !pauseSettingsOpen;
+  document.getElementById('pause-settings-panel').classList.toggle('open', pauseSettingsOpen);
+  const btn = document.getElementById('pbtn-settings');
+  btn.style.borderColor = pauseSettingsOpen ? 'var(--moss)' : '';
+  btn.style.color = pauseSettingsOpen ? 'var(--moss)' : '';
+  if (pauseSettingsOpen) syncPauseSettings();
+}
+
+function syncPauseSettings() {
+  // Sync all toggles from G.cfg into pause panel
+  [['music','pt-music'],['particles','pt-par'],['glow','pt-glw'],['autosave','pt-asv']].forEach(([k,id])=>{
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('on', G.cfg[k]);
+  });
+  const vol = G.cfg.volume || 40;
+  const pslv = document.getElementById('psl-vol');
+  if (pslv) { pslv.value = vol; document.getElementById('psv-vol').textContent = vol; }
+}
+
+function syncToggles() {
+  // Keep main settings screen in sync
+  applySettings();
+}
+
+function pauseBackToMenu() {
+  isPaused = false;
+  document.getElementById('pause-overlay').classList.remove('open');
+  document.getElementById('pause-btn').textContent = '⏸ pause';
+  document.getElementById('pause-btn').classList.remove('paused');
+  pauseSettingsOpen = false;
+  document.getElementById('pause-settings-panel').classList.remove('open');
+  save();
+  backToMenu();
+}
+
+function pauseExit() {
+  save();
+  if (confirm('Leave the grove? Progress has been saved.')) {
+    window.close();
+    // Fallback if window.close() blocked
+    document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Lora,serif;font-style:italic;font-size:1.2rem;color:#4a7c59">Thanks for visiting the grove.</div>';
+  }
+}
+
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+load();
+recalc();
+renderUpgs();
+renderMiles();
+updateUI();
+applySettings();
+</script>
+</body>
+</html>
